@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能小助手</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4285f4;
+            --user-bg: #e3f2fd;
+            --assistant-bg: #f0f0f0;
+            --border-color: #e0e0e0;
+            --text-color: #333333;
+            --light-gray: #f5f5f5;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            --background-color: #f9f9f9;
+            --container-bg: white;
+            --code-bg: rgba(0,0,0,0.05);
+            --header-bg: white;
+            --transition-time: 0.3s;
+        }
+        
+        .dark-mode {
+            --primary-color: #4285f4;
+            --user-bg: #1976d2;
+            --assistant-bg: #424242;
+            --border-color: #424242;
+            --text-color: #e0e0e0;
+            --light-gray: #212121;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            --background-color: #121212;
+            --container-bg: #1e1e1e;
+            --code-bg: rgba(255,255,255,0.1);
+            --header-bg: #1e1e1e;
+        }
+
+        .header {
+            background-color: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 12px 12px 0 0;
+            transition: background-color var(--transition-time) ease, border-color var(--transition-time) ease;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+            transition: color var(--transition-time) ease;
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 15px; 
+        }
+        
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.2s ease, color var(--transition-time) ease;
+        }
+        
+        .info-button {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.2s ease, color var(--transition-time) ease;
+        }
+        
+        .theme-toggle:hover, .info-button:hover {
+            transform: scale(1.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 10px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            transition: background-color var(--transition-time) ease, color var(--transition-time) ease;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: var(--container-bg);
+            border-radius: 12px;
+            padding: 0;
+            box-shadow: var(--shadow);
+            height: calc(100vh - 20px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color var(--transition-time) ease, box-shadow var(--transition-time) ease;
+        }
+        
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px;
+            background-color: var(--container-bg);
+            scroll-behavior: smooth;
+            transition: background-color var(--transition-time) ease, border-color var(--transition-time) ease;
+        }
+        
+        .chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-box::-webkit-scrollbar-thumb {
+            background-color: #666;
+            border-radius: 3px;
+            transition: background-color var(--transition-time) ease;
+        }
+        
+        .message-container {
+            margin: 12px 0;
+            max-width: 75%;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            clear: both;
+        }
+        
+        .user-message-container {
+            float: right;
+        }
+        
+        .assistant-message-container {
+            float: left;
+        }
+        
+        .message {
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+            display: inline-block;
+            transition: background-color var(--transition-time) ease, color var(--transition-time) ease;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            background-color: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 4px;
+            transition: background-color var(--transition-time) ease;
+        }
+        
+        .assistant-message {
+            background-color: var(--assistant-bg);
+            color: var(--text-color);
+            border-bottom-left-radius: 4px;
+            transition: background-color var(--transition-time) ease, color var(--transition-time) ease;
+        }
+        
+        .copy-btn {
+            background: rgba(0, 0, 0, 0.1);
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-color);
+            transition: all 0.2s ease;
+            padding: 0;
+        }
+        
+        .dark-mode .copy-btn {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .copy-btn:hover {
+            transform: scale(1.1);
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .dark-mode .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .assistant-message-container .copy-btn {
+            position: absolute;
+            right: -28px;
+            bottom: 0px;
+        }
+        
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            transition: background-color var(--transition-time) ease;
+        }
+        
+        #user-input {
+            flex: 1;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            font-size: 16px;
+            resize: none;
+            height: 50px;
+            overflow-y: auto;
+            font-family: 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-color);
+            transition: border-color 0.3s ease, background-color var(--transition-time) ease, color var(--transition-time) ease;
+        }
+        
+        #user-input::-webkit-scrollbar {
+            width: 0;
+            height: 0;
+        }
+        
+        #user-input::-webkit-scrollbar-thumb {
+            background: transparent;
+        }
+        
+        #user-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.2);
+        }
+        
+        #send-btn {
+            padding: 0 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+        
+        #send-btn:hover {
+            background-color: #3367d6;
+        }
+        
+        #send-btn:active {
+            transform: scale(0.98);
+        }
+        
+        #send-btn:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+        }
+        
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #888;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .message h1, .message h2, .message h3 {
+            font-size: 1.2em;
+            margin-top: 0;
+            margin-bottom: 0.5em;
+            transition: color var(--transition-time) ease;
+        }
+        
+        .message p {
+            margin-top: 0;
+            margin-bottom: 0.5em;
+            transition: color var(--transition-time) ease;
+        }
+        
+        .message p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message ul, .message ol {
+            margin-left: 1.5em;
+            margin-top: 0;
+            margin-bottom: 0.5em;
+            transition: color var(--transition-time) ease;
+        }
+        
+        .message ul:last-child, .message ol:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message code {
+            background-color: var(--code-bg);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            transition: background-color var(--transition-time) ease;
+        }
+        
+        .message pre {
+            background-color: var(--code-bg);
+            padding: 1em;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-top: 0.5em;
+            margin-bottom: 0.5em;
+            transition: background-color var(--transition-time) ease;
+        }
+        
+        .message pre:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message blockquote {
+            border-left: 3px solid #666;
+            padding-left: 1em;
+            margin-left: 0;
+            margin-top: 0.5em;
+            margin-bottom: 0.5em;
+            transition: border-color var(--transition-time) ease, color var(--transition-time) ease;
+        }
+        
+        .message blockquote:last-child {
+            margin-bottom: 0;
+        }
+
+        .number-wrap {
+            word-break: break-all;
+        }
+
+        .chat-box::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal {
+            background-color: var(--container-bg);
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 300px;
+            width: 90%;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+        
+        .modal p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .modal button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .modal button:hover {
+            background-color: #3367d6;
+        }
+        
+        .copy-toast {
+            position: fixed;
+            top: 45px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 1001;
+            transition: transform 0.3s ease;
+        }
+        
+        .dark-mode .copy-toast {
+            background-color: rgba(255, 255, 255, 0.7);
+            color: #333;
+        }
+        
+        .copy-toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        @media (max-width: 600px) {
+            body {
+                padding: 5px;
+            }
+            
+            .container {
+                padding: 0;
+                height: calc(100vh - 10px);
+            }
+            
+            .message-container {
+                max-width: 85%;
+            }
+            
+            .message {
+                padding: 10px 14px;
+                font-size: 14px;
+            }
+            
+            #user-input {
+                padding: 12px 14px;
+                font-size: 14px;
+            }
+            
+            #send-btn {
+                padding: 0 16px;
+                font-size: 14px;
+            }
+        }
+
+        /* 禁止选择文本 */
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        /* 允许输入框选择文本 */
+        input, textarea {
+            user-select: text;
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+        }
+
+        /* 禁止右键菜单 */
+        body {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+    <div class="copy-toast" id="copy-toast">已复制到剪贴板</div>
+    
+    <div class="container" id="main-container">
+        <div class="header">
+            <div class="header-title">智能小助手</div>
+            <div class="header-controls">
+                <button id="theme-toggle" class="theme-toggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button id="info-button" class="info-button">
+                    <i class="fas fa-question-circle"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="chat-box" id="chat-box">
+            <div class="message-container assistant-message-container">
+                <div class="message assistant-message">
+                    你好！有什么我可以帮助你的吗？
+                </div>
+            </div>
+        </div>
+        <div class="input-area">
+            <textarea id="user-input" placeholder="请输入你的问题…"></textarea>
+            <button id="send-btn">发送</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal">
+            <p>对话内容由AI生成，仅供参考</p>
+            <button id="close-modal">我已知晓</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="network-modal">
+        <div class="modal">
+            <p>您的网络不稳定</p>
+            <button id="refresh-btn">刷新页面</button>
+        </div>
+    </div>
+
+    <script>
+        // 禁止复制相关事件
+        document.addEventListener('copy', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        document.addEventListener('cut', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        document.addEventListener('paste', function(e) {
+            // 只允许在输入框内粘贴
+            const target = e.target;
+            if (!(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        const infoButton = document.getElementById('info-button');
+        const infoModal = document.getElementById('info-modal');
+        const closeModal = document.getElementById('close-modal');
+        const copyToast = document.getElementById('copy-toast');
+        const networkModal = document.getElementById('network-modal');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const mainContainer = document.getElementById('main-container');
+        
+        const apiKey = 'sk-mqjzsdrvejtbfatfsbjztruabkjsvydocerdotsqpsqvallp';
+        const model = 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B';
+        let messages = [
+            {
+                "role": "system",
+                "content": "你好"
+            }
+        ];
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            } else {
+                document.documentElement.classList.remove('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+        }
+        
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark-mode');
+            
+            if (isDark) {
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+        
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+        
+        function showCopyToast() {
+            copyToast.classList.add('show');
+            setTimeout(() => {
+                copyToast.classList.remove('show');
+            }, 2000);
+        }
+        
+        function copyToClipboard(text) {
+            // 禁用复制功能
+            return;
+        }
+        
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+        
+        function wrapNumbers(text) {
+            return text.replace(/(\d{5,})/g, '<span class="number-wrap">$1</span>');
+        }
+        
+        function addMessageToChat(text, role) {
+            const containerDiv = document.createElement('div');
+            containerDiv.className = `message-container ${role}-message-container`;
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}-message`;
+            
+            const escapedText = escapeHtml(text);
+            const numberedText = wrapNumbers(escapedText);
+            messageDiv.innerHTML = marked.parse(numberedText);
+            
+            containerDiv.appendChild(messageDiv);
+            
+            // 移除复制按钮
+            if (role === 'assistant') {
+                // 不添加复制按钮
+            }
+            
+            chatBox.appendChild(containerDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            return containerDiv;
+        }
+        
+        function createAssistantMessageElement() {
+            const containerDiv = document.createElement('div');
+            containerDiv.className = 'message-container assistant-message-container';
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant-message';
+            
+            containerDiv.appendChild(messageDiv);
+            chatBox.appendChild(containerDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            return { containerDiv, messageDiv };
+        }
+        
+        function addCopyButtonToAssistantMessage(containerDiv, text) {
+            // 不添加复制按钮
+        }
+        
+        function checkNetworkStatus() {
+            if (!navigator.onLine) {
+                showModal('network-modal');
+                sendBtn.disabled = true;
+            } else {
+                hideModal('network-modal');
+                sendBtn.disabled = !userInput.value.trim();
+            }
+        }
+        
+        initTheme();
+        checkNetworkStatus();
+        
+        window.addEventListener('online', checkNetworkStatus);
+        window.addEventListener('offline', checkNetworkStatus);
+        
+        themeToggle.addEventListener('click', toggleTheme);
+        infoButton.addEventListener('click', () => showModal('info-modal'));
+        closeModal.addEventListener('click', () => hideModal('info-modal'));
+        infoModal.addEventListener('click', (e) => {
+            if (e.target === infoModal) {
+                hideModal('info-modal');
+            }
+        });
+        
+        refreshBtn.addEventListener('click', () => {
+            location.reload();
+        });
+        networkModal.addEventListener('click', (e) => {
+            if (e.target === networkModal) {
+                hideModal('network-modal');
+            }
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        userInput.addEventListener('input', () => {
+            sendBtn.disabled = !userInput.value.trim() || !navigator.onLine;
+        });
+
+        function sendMessage() {
+            if (!navigator.onLine) {
+                showModal('network-modal');
+                return;
+            }
+            
+            const userMessage = userInput.value.trim();
+            if (!userMessage) return;
+
+            addMessageToChat(userMessage, 'user');
+            
+            messages.push({
+                "role": "user",
+                "content": userMessage
+            });
+
+            userInput.value = '';
+            sendBtn.disabled = true;
+            
+            const { containerDiv, messageDiv } = createAssistantMessageElement();
+            messageDiv.innerHTML = `
+                <div class="loading">
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                </div>
+            `;
+
+            fetch('https://api.siliconflow.cn/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    "model": model,
+                    "messages": messages,
+                    "stream": true,
+                    "max_tokens": 1024,  // 回复长度1024
+                    "temperature": 0.9,  // 随机性0.9
+                    "top_p": 0.8,  // 平衡多样性与连贯性0.8
+                    "presence_penalty": 0.3,  // 主题重复0.3
+                    "frequency_penalty": 0.2  // 词语重复0.2
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+                
+                function processText({ done, value }) {
+                    if (done) {
+                        addCopyButtonToAssistantMessage(containerDiv, fullResponse);
+                        
+                        messages.push({
+                            "role": "assistant",
+                            "content": fullResponse
+                        });
+                        sendBtn.disabled = false;
+                        return;
+                    }
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    
+                    const lines = chunk.split('\n');
+                    for (const line of lines) {
+                        const trimmedLine = line.trim();
+                        if (trimmedLine === 'data: [DONE]') {
+                            break;
+                        }
+                        if (trimmedLine.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(trimmedLine.slice(5));
+                                if (data.choices && data.choices[0] && data.choices[0].delta) {
+                                    const content = data.choices[0].delta.content || '';
+                                    if (content) {
+                                        fullResponse += content;
+                                        const escapedContent = escapeHtml(fullResponse);
+                                        const numberedContent = wrapNumbers(escapedContent);
+                                        messageDiv.innerHTML = marked.parse(numberedContent);
+                                        chatBox.scrollTop = chatBox.scrollHeight;
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('解析JSON错误:', e);
+                            }
+                        }
+                    }
+                    
+                    reader.read().then(processText);
+                }
+                
+                return reader.read().then(processText);
+            })
+            .catch(error => {
+                console.error('API请求错误:', error);
+                messageDiv.textContent = '抱歉，获取响应时出错，请稍后再试。';
+                sendBtn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
